@@ -13,7 +13,7 @@ app.get('/', (req, res) => {
 });
 
 // Rotas
-app.use('/api', alunosRoutes);
+// app.use('/api', alunosRoutes);
 app.use('/api/alunos', apiKey, alunosRoutes);
 
 app.use((req, res) => {
