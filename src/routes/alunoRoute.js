@@ -1,12 +1,12 @@
 import express from 'express';
-import * as controller from '../controllers/alunoController.js';
+import * as controller from '../controllers/alunosController.js';
 
 const router = express.Router();
 
-router.post('/', controller.create);
-router.get('/', controller.getAll);
-router.get('/:id', controller.getById);
-router.put('/:id', controller.update);
-router.delete('/:id', controller.remove);
+router.post('/', controller.criar);
+router.get('/', controller.buscarTodos);
+router.get('/:id', controller.buscarPorId);
+router.put('/:id', controller.atualizar);
+router.delete('/:id', controller.deletar);
 
 export default router;

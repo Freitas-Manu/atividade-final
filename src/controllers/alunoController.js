@@ -1,53 +1,49 @@
-import * as model from '../models/alunoModel.js';
+import AlunosModel from '../models/AlunosModel.js';
 
-export const getAll = async (req, res) => {
+export const criar = async (req, res) => {
     try {
-        const alunos = await model.findAll(req.query);
-
-        if (!alunos|| alunos.length === 0) {
-            return res.status(200).json({
-                message: 'Nenhum aluno encontrado.',
-            });
-        }
-        res.json(alunos);
-    } catch (error) {
-        console.error('Erro ao buscar aluno:', error);
-        res.status(500).json({ error: 'Erro ao buscar registros de aluno' });
-    }
-};
-
-export const create = async (req, res) => {
-    try {
-        if (!req.body || Object.keys(req.body).length === 0) {
-            return res.status(400).json({
-                error: 'Corpo da requisição vazio. Envie os dados do aluno!',
-            });
+        if (!req.body) {
+            return res.status(400).json({ error: 'Corpo da requisição vazio. Envie os dados!' });
         }
 
         const { nome, turma, materia, foto } = req.body;
 
-        if (!nome) return res.status(400).json({ error: 'O campo (nome) é obrigatório!' });
-        if (!turma) return res.status(400).json({ error: 'O campo (turma) é obrigatório!' });
-        if (!materia) return res.status(400).json({ error: 'O campo (materia) é obrigatório!' });
+        if (!nome) {
+            return res.status(400).json({ error: 'O campo "nome" é obrigatório!' });
+        }
+        if (turma === undefined || turma === null) {
+            return res.status(400).json({ error: 'O campo "turma" é obrigatório!' });
+        }
+        if (materia === undefined || materia === null) {
+            return res.status(400).json({ error: 'O campo "materia" é obrigatório!' });
+        }
 
-        const data = await model.create({
-            nome,
-            turma,
-            materia,
-            foto,
-        });
+        const alunos = new AlunosModel({ nome, materia, turma, foto });
+        const data = await alunos.criar();
 
-        res.status(201).json({
-            message: 'Registro cadastrado com sucesso!',
-            data,
-        });
+        return res.status(201).json({ message: 'Registro criado com sucesso!', data });
     } catch (error) {
-        console.error('Erro ao criar aluno:', error);
-        res.status(500).json({ error: 'Erro interno no servidor ao salvar o registro do aluno.' });
+        console.error('Erro ao criar:', error);
+        return res.status(500).json({ error: 'Erro interno ao salvar o registro.' });
     }
 };
 
-export const getById = async (req, res) => {
+export const buscarTodos = async (req, res) => {
+    try {
+        const registros = await AlunosModel.buscarTodos(req.query);
+
+        if (!registros || registros.length === 0) {
+            return res.status(400).json({ message: 'Nenhum registro encontrado.' });
+        }
+
+        return res.status(200).json(registros);
+    } catch (error) {
+        console.error('Erro ao buscar:', error);
+        return res.status(500).json({ error: 'Erro ao buscar registros.' });
+    }
+};
+
+export const buscarPorId = async (req, res) => {
     try {
         const { id } = req.params;
 
@@ -55,63 +51,82 @@ export const getById = async (req, res) => {
             return res.status(400).json({ error: 'O ID enviado não é um número válido.' });
         }
 
-        const data = await model.findById(id);
-        if (!data) {
+        const alunos = await AlunosModel.buscarPorId(parseInt(id));
+
+        if (!alunos) {
             return res.status(404).json({ error: 'Registro não encontrado.' });
         }
-        res.json({ data });
+
+        return res.status(200).json({ data: alunos });
     } catch (error) {
-        console.error('Erro ao buscar aluno:', error);
-        res.status(500).json({ error: 'Erro ao buscar registro de aluno' });
+        console.error('Erro ao buscar:', error);
+        return res.status(500).json({ error: 'Erro ao buscar registro.', error });
     }
 };
 
-export const update = async (req, res) => {
+export const atualizar = async (req, res) => {
     try {
         const { id } = req.params;
 
-        if (!req.body || Object.keys(req.body).length === 0) {
-            return res.status(400).json({
-                error: 'Corpo da requisição vazio. Envie os dados do aluno!',
+        if (isNaN(id)) {
+            return res.status(400).json({ error: 'ID inválido.' });
+        }
+
+        if (!req.body) {
+            return res.status(400).json({ error: 'Corpo da requisição vazio. Envie os dados!' });
+        }
+
+        const alunos = await AlunosModel.buscarPorId(parseInt(id));
+
+        if (!alunos) {
+            return res.status(404).json({ error: 'Registro não encontrado para atualizar.' });
+        }
+
+        if (req.body.nome !== undefined) {
+            alunos.nome = req.body.nome;
+        }
+        if (req.body.materia !== undefined) {
+            alunos.materia = req.body.materia;
+        }
+        if (req.body.turma !== undefined) {
+            alunos.turma = req.body.turma;
+        }
+
+        const data = await alunos.atualizar();
+
+        return res
+            .status(200)
+            .json({ message: `O registro "${data.nome}" foi atualizado com sucesso!`, data });
+    } catch (error) {
+        console.error('Erro ao atualizar:', error);
+        return res.status(500).json({ error: 'Erro ao atualizar registro.', error });
+    }
+};
+
+export const deletar = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (isNaN(id)) {
+            return res.status(400).json({ error: 'ID inválido.' });
+        }
+
+        const alunos = await AlunosModel.buscarPorId(parseInt(id));
+
+        if (!alunos) {
+            return res.status(404).json({ error: 'Registro não encontrado para deletar.' });
+        }
+
+        await alunos.deletar();
+
+        return res
+            .status(200)
+            .json({
+                message: `O registro "${alunos.nome}" foi deletado com sucesso!`,
+                deletado: alunos,
             });
-        }
-
-        if (isNaN(id)) return res.status(400).json({ error: 'ID inválido.' });
-
-        const exists = await model.findById(id);
-        if (!exists) {
-            return res.status(404).json({ error: 'Registro não encontrado para atualizar aluno.' });
-        }
-
-        const data = await model.update(id, req.body);
-        res.json({
-            message: `O registro "${data.nome}" foi atualizado com sucesso!`,
-            data,
-        });
     } catch (error) {
-        console.error('Erro ao atualizar aluno:', error);
-        res.status(500).json({ error: 'Erro ao atualizar registro de aluno' });
-    }
-};
-
-export const remove = async (req, res) => {
-    try {
-        const { id } = req.params;
-
-        if (isNaN(id)) return res.status(400).json({ error: 'ID inválido.' });
-
-        const exists = await model.findById(id);
-        if (!exists) {
-            return res.status(404).json({ error: 'Registro não encontrado para deletar aluno.' });
-        }
-
-        await model.remove(id);
-        res.json({
-            message: `O registro "${exists.nome}" foi deletado com sucesso!`,
-            deletado: exists,
-        });
-    } catch (error) {
-        console.error('Erro ao deletar aluno:', error);
-        res.status(500).json({ error: 'Erro ao deletar registro de aluno' });
+        console.error('Erro ao deletar:', error);
+        return res.status(500).json({ error: 'Erro ao deletar registro.' });
     }
 };

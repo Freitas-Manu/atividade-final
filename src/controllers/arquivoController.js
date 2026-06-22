@@ -1,4 +1,4 @@
-import AlunoModel from '../models/alunoModel.js';
+import AlunoModel from '../models/AlunosModel.js';
 import {
     upload as uploadStorage,
     deletar as deletarStorage,
@@ -9,17 +9,20 @@ const uploadArquivo = (tipo) => async (req, res) => {
         const { id } = req.params;
         if (isNaN(id)) return res.status(400).json({ error: 'ID inválido.' });
 
-        const aluno = await AlunoModel.buscarPorId(parseInt(id));
-        if (!aluno) return res.status(404).json({ error: 'Registro do aluno não encontrado.' });
+        const alunos = await AlunoModel.buscarPorId(parseInt(id));
+        if (!alunos) return res.status(404).json({ error: 'Registro não encontrado.' });
         if (!req.file) return res.status(400).json({ error: 'Nenhum arquivo enviado.' });
 
-        if (aluno[tipo]) await deletarStorage(aluno[tipo]);
-        aluno[tipo] = await uploadStorage(id, req.file);
-        const data = await aluno.atualizar();
+        if (alunos[tipo]) await deletarStorage(alunos[tipo]);
+        alunos[tipo] = await uploadStorage(id, req.file);
+        const data = await alunos.atualizar();
 
         return res.status(200).json({ message: `${tipo} enviado com sucesso!`, url: data[tipo] });
     } catch (error) {
-        return res.status(500).json({ error: `Erro ao fazer upload do ${tipo}.` });
+        return res.status(500).json({
+            error: `Erro ao fazer upload do ${tipo}.`,
+            erro: error.message,
+        });
     }
 };
 
@@ -28,11 +31,11 @@ const buscarArquivo = (tipo) => async (req, res) => {
         const { id } = req.params;
         if (isNaN(id)) return res.status(400).json({ error: 'ID inválido.' });
 
-        const aluno = await AlunoModel.buscarPorId(parseInt(id));
-        if (!aluno) return res.status(404).json({ error: 'Registro de aluno não encontrado.' });
-        if (!aluno[tipo]) return res.status(404).json({ error: `Nenhum ${tipo} cadastrado.` });
+        const alunos = await AlunoModel.buscarPorId(parseInt(id));
+        if (!alunos) return res.status(404).json({ error: 'Registro não encontrado.' });
+        if (!alunos[tipo]) return res.status(404).json({ error: `Nenhum ${tipo} cadastrado.` });
 
-        return res.status(200).json({ url: aluno[tipo] });
+        return res.status(200).json({ url: alunos[tipo] });
     } catch (error) {
         return res.status(500).json({ error: `Erro ao buscar ${tipo}.` });
     }
@@ -43,13 +46,13 @@ const deletarArquivo = (tipo) => async (req, res) => {
         const { id } = req.params;
         if (isNaN(id)) return res.status(400).json({ error: 'ID inválido.' });
 
-        const aluno = await AlunoModel.buscarPorId(parseInt(id));
-        if (!aluno) return res.status(404).json({ error: 'Registro de aluno não encontrado.' });
-        if (!aluno[tipo]) return res.status(404).json({ error: `Nenhum ${tipo} para remover.` });
+        const alunos = await AlunoModel.buscarPorId(parseInt(id));
+        if (!alunos) return res.status(404).json({ error: 'Registro não encontrado.' });
+        if (!alunos[tipo]) return res.status(404).json({ error: `Nenhum ${tipo} para remover.` });
 
-        await deletarStorage(aluno[tipo]);
-        aluno[tipo] = null;
-        await aluno.atualizar();
+        await deletarStorage(alunos[tipo]);
+        alunos[tipo] = null;
+        await alunos.atualizar();
 
         return res.status(200).json({ message: `${tipo} removido com sucesso!` });
     } catch (error) {
@@ -60,7 +63,3 @@ const deletarArquivo = (tipo) => async (req, res) => {
 export const uploadFoto = uploadArquivo('foto');
 export const buscarFoto = buscarArquivo('foto');
 export const deletarFoto = deletarArquivo('foto');
-
-export const uploadDocumento = uploadArquivo('documento');
-export const buscarDocumento = buscarArquivo('documento');
-export const deletarDocumento = deletarArquivo('documento');

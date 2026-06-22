@@ -4,6 +4,5 @@ export const apiKey = (req, res, next) => {
     if (!key || key !== process.env.API_KEY) {
         return res.status(401).json({ error: 'API Key inválida ou ausente.' });
     }
-
     next();
 };
