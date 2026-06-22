@@ -12,6 +12,7 @@ export default class AlunosModel {
     async criar() {
         return prisma.alunos.create({
             data: {
+                id: this.id,
                 nome: this.nome,
                 turma: this.turma,
                 materia: this.materia,
